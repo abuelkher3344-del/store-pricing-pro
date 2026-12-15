@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+*.log
+.DS_Store
+Thumbs.db
