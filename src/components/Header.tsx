@@ -1,4 +1,4 @@
-import { Moon, Palette, Printer, Sun } from 'lucide-react';
+import { FileDown, Moon, Palette, Printer, Sun } from 'lucide-react';
 import { CURRENCIES } from '../constants/currencies';
 import type { StoreSettings, ThemeMode } from '../types/pricing';
 
@@ -6,8 +6,10 @@ interface HeaderProps {
   settings: StoreSettings;
   theme: ThemeMode;
   isDemo?: boolean;
+  isExportingPdf?: boolean;
   onToggleTheme: () => void;
   onOpenBranding: () => void;
+  onDownloadPdf: () => void;
   onPrintReport: () => void;
 }
 
@@ -15,8 +17,10 @@ export function Header({
   settings,
   theme,
   isDemo = false,
+  isExportingPdf = false,
   onToggleTheme,
   onOpenBranding,
+  onDownloadPdf,
   onPrintReport,
 }: HeaderProps) {
   const currencyMeta = CURRENCIES[settings.currency];
@@ -56,6 +60,17 @@ export function Header({
           >
             <Palette size={16} />
             <span>هوية المتجر</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={isExportingPdf}
+            onClick={onDownloadPdf}
+            title="توليد وتحميل تقرير التسعير كملف PDF مباشرة"
+          >
+            <FileDown size={16} />
+            <span>{isExportingPdf ? 'جاري التجهيز...' : 'تحميل PDF'}</span>
           </button>
 
           <button

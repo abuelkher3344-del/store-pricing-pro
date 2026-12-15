@@ -69,4 +69,30 @@ describe('printReport', () => {
     expect(html).toContain('لا توجد بيانات تسعير مدخلة أو منتجات محفوظة للطباعة حالياً');
     expect(html).toContain('تقرير التسعير والأرباح التجاري');
   });
+
+  it('includes non-blocking print toolbar and auto-print hook when requested without embedding fonts', () => {
+    const result = calculatePricing(DEMO_EXAMPLE_INPUTS);
+
+    const html = buildPrintReportDocument(
+      {
+        edition: 'full',
+        settings: DEFAULT_STORE_SETTINGS,
+        inputs: DEMO_EXAMPLE_INPUTS,
+        result,
+        orderQuantity: 25,
+        discountPercent: 10,
+        savedProducts: [],
+        printedAt: new Date('2026-12-15T10:00:00.000Z'),
+      },
+      { includeToolbar: true, autoPrint: true },
+    );
+
+    expect(html).toContain('class="print-toolbar"');
+    expect(html).toContain('طباعة الآن');
+    expect(html).toContain('window.print()');
+    expect(html).toMatch(/@media print\s*\{\s*\.print-toolbar\s*\{\s*display:\s*none\s*!important;/);
+    expect(html).not.toContain('@font-face');
+    expect(html).not.toContain('data:font');
+    expect(html).not.toContain('spp-print-frame');
+  });
 });

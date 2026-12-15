@@ -28,7 +28,8 @@ import {
   downloadCsv,
 } from './utils/exporters';
 import { calculateDiscountScenario, calculatePricing } from './utils/pricingEngine';
-import { triggerIsolatedPrint } from './utils/printReport';
+import { exportReportToPdf } from './utils/pdfExporter';
+import { triggerSafePrint } from './utils/printReport';
 import {
   loadDraftInputs,
   loadOrderQuantity,
@@ -67,9 +68,9 @@ export function App({ edition = 'full' }: AppProps) {
   );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [brandingOpen, setBrandingOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const isPrintingRef = useRef(false);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -256,44 +257,55 @@ export function App({ edition = 'full' }: AppProps) {
     showToast('تم تصدير ملف CSV بنجاح');
   };
 
-  const handlePrintReport = () => {
-    if (isPrintingRef.current) return;
-    isPrintingRef.current = true;
+  const handleDownloadPdf = async () => {
+    if (isExportingPdf) return;
+    setIsExportingPdf(true);
+    setBrandingOpen(false);
+    try {
+      await exportReportToPdf({
+        edition,
+        settings,
+        inputs,
+        result,
+        orderQuantity,
+        discountPercent,
+        savedProducts,
+      });
+      showToast('تم تحميل ملف PDF بنجاح');
+    } catch {
+      showToast('تعذر إنشاء ملف PDF — حاول مرة أخرى');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
 
+  const handlePrintReport = () => {
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
     setBrandingOpen(false);
-    setToast(null);
 
-    const safetyReset = window.setTimeout(() => {
-      isPrintingRef.current = false;
-    }, 2000);
-
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        try {
-          triggerIsolatedPrint(
-            {
-              edition,
-              settings,
-              inputs,
-              result,
-              orderQuantity,
-              discountPercent,
-              savedProducts,
-            },
-            () => {
-              window.clearTimeout(safetyReset);
-              isPrintingRef.current = false;
-            },
-          );
-        } catch {
-          window.clearTimeout(safetyReset);
-          isPrintingRef.current = false;
-        }
-      }, 40);
+    const outcome = triggerSafePrint({
+      edition,
+      settings,
+      inputs,
+      result,
+      orderQuantity,
+      discountPercent,
+      savedProducts,
     });
+
+    if (!outcome.ok && outcome.reason === 'popup-blocked') {
+      showToast('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة أو استخدم زر "تحميل PDF" المباشر');
+      return;
+    }
+
+    if (!outcome.ok) {
+      showToast('تعذر فتح نافذة الطباعة — استخدم زر "تحميل PDF" المباشر');
+      return;
+    }
+
+    showToast('تم فتح نافذة الطباعة السريعة في تبويب مستقل');
   };
 
   return (
@@ -309,8 +321,10 @@ export function App({ edition = 'full' }: AppProps) {
         settings={settings}
         theme={theme}
         isDemo={isDemo}
+        isExportingPdf={isExportingPdf}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
         onOpenBranding={() => setBrandingOpen(true)}
+        onDownloadPdf={handleDownloadPdf}
         onPrintReport={handlePrintReport}
       />
 
@@ -353,12 +367,14 @@ export function App({ edition = 'full' }: AppProps) {
           currency={settings.currency}
           editingId={editingId}
           isDemo={isDemo}
+          isExportingPdf={isExportingPdf}
           maxSavedProducts={isDemo ? DEMO_MAX_SAVED_PRODUCTS : undefined}
           onEdit={handleEditProduct}
           onDelete={handleDeleteProduct}
           onClearAll={handleClearAll}
           onCopySummary={handleCopySavedWhatsApp}
           onExportCsv={handleExportCsv}
+          onDownloadPdf={handleDownloadPdf}
           onPrintReport={handlePrintReport}
         />
       </main>

@@ -21,7 +21,15 @@ export interface PrintReportPayload {
   printedAt?: Date;
 }
 
-const PRINT_FRAME_ID = 'spp-print-frame';
+export interface PrintDocumentOptions {
+  includeToolbar?: boolean;
+  autoPrint?: boolean;
+}
+
+export interface SafePrintOutcome {
+  ok: boolean;
+  reason?: 'popup-blocked' | 'error';
+}
 
 const HTML_ESCAPE_MAP: Record<string, string> = {
   '&': '&amp;',
@@ -52,7 +60,12 @@ function getDiscountStatusBadge(status: DiscountScenario['status']): {
   return { label: 'مربح', className: 'badge-good' };
 }
 
-export function buildPrintReportDocument(payload: PrintReportPayload): string {
+export function buildPrintReportDocument(
+  payload: PrintReportPayload,
+  options?: PrintDocumentOptions,
+): string {
+  const includeToolbar = Boolean(options?.includeToolbar);
+  const autoPrint = Boolean(options?.autoPrint);
   const {
     edition,
     settings,
@@ -474,9 +487,63 @@ export function buildPrintReportDocument(payload: PrintReportPayload): string {
       color: #64748b;
       text-align: center;
     }
+    .print-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .print-toolbar-title {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .print-toolbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .print-toolbar-btn {
+      font-family: inherit;
+      font-size: 9.2pt;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .print-toolbar-btn.primary {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+    @media print {
+      .print-toolbar {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
+  ${
+    includeToolbar
+      ? `<div class="print-toolbar" role="region" aria-label="أدوات معاينة الطباعة">
+    <span class="print-toolbar-title">معاينة الطباعة السريعة</span>
+    <div class="print-toolbar-actions">
+      <button type="button" class="print-toolbar-btn primary" onclick="window.print()">طباعة الآن</button>
+      <button type="button" class="print-toolbar-btn" onclick="window.close()">إغلاق النافذة</button>
+    </div>
+  </div>`
+      : ''
+  }
   <table class="header-table">
     <tbody>
       <tr>
@@ -499,88 +566,44 @@ export function buildPrintReportDocument(payload: PrintReportPayload): string {
   ${emptyNoteHtml}
 
   <div class="footer">${footerText}</div>
+  ${
+    autoPrint
+      ? `<script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        try { window.print(); } catch (e) {}
+      }, 250);
+    });
+  </script>`
+      : ''
+  }
 </body>
 </html>`;
 }
 
-function getOrCreatePrintFrame(): HTMLIFrameElement {
-  const existing = document.getElementById(PRINT_FRAME_ID);
-  if (existing instanceof HTMLIFrameElement) {
-    return existing;
-  }
-
-  const iframe = document.createElement('iframe');
-  iframe.id = PRINT_FRAME_ID;
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.tabIndex = -1;
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
-  document.body.appendChild(iframe);
-  return iframe;
-}
-
-export function triggerIsolatedPrint(
-  payload: PrintReportPayload,
-  onDone?: () => void,
-): boolean {
-  let completed = false;
-  const finish = () => {
-    if (completed) return;
-    completed = true;
-    onDone?.();
-  };
-
+export function triggerSafePrint(payload: PrintReportPayload): SafePrintOutcome {
   try {
-    const html = buildPrintReportDocument(payload);
-    const iframe = getOrCreatePrintFrame();
-    const frameDoc = iframe.contentDocument ?? iframe.contentWindow?.document;
-    const frameWin = iframe.contentWindow;
+    const html = buildPrintReportDocument(payload, {
+      includeToolbar: true,
+      autoPrint: true,
+    });
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const printWin = window.open(url, '_blank');
 
-    if (!frameDoc || !frameWin) {
-      throw new Error('Isolated print iframe unavailable');
+    if (!printWin) {
+      URL.revokeObjectURL(url);
+      return { ok: false, reason: 'popup-blocked' };
     }
 
-    frameDoc.open();
-    frameDoc.write(html);
-    frameDoc.close();
-
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        try {
-          const safetyTimer = window.setTimeout(finish, 1500);
-          frameWin.addEventListener(
-            'afterprint',
-            () => {
-              window.clearTimeout(safetyTimer);
-              finish();
-            },
-            { once: true },
-          );
-          frameWin.focus();
-          frameWin.print();
-        } catch {
-          finish();
-        }
-      }, 60);
-    });
-
-    return true;
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    try {
+      printWin.focus();
+    } catch {
+      // Ignore cross-window focus restrictions
+    }
+    return { ok: true };
   } catch {
-    window.requestAnimationFrame(() => {
-      window.setTimeout(() => {
-        try {
-          window.print();
-        } finally {
-          finish();
-        }
-      }, 60);
-    });
-    return false;
+    return { ok: false, reason: 'error' };
   }
 }

@@ -3,6 +3,7 @@ import {
   Copy,
   Download,
   Edit3,
+  FileDown,
   Lock,
   PackageCheck,
   Printer,
@@ -20,12 +21,14 @@ interface SavedProductsProps {
   currency: CurrencyCode;
   editingId: string | null;
   isDemo?: boolean;
+  isExportingPdf?: boolean;
   maxSavedProducts?: number;
   onEdit: (product: SavedProduct) => void;
   onDelete: (id: string) => void;
   onClearAll: () => void;
   onCopySummary: (product: SavedProduct) => void;
   onExportCsv: () => void;
+  onDownloadPdf: () => void;
   onPrintReport: () => void;
 }
 
@@ -34,12 +37,14 @@ export function SavedProducts({
   currency,
   editingId,
   isDemo = false,
+  isExportingPdf = false,
   maxSavedProducts,
   onEdit,
   onDelete,
   onClearAll,
   onCopySummary,
   onExportCsv,
+  onDownloadPdf,
   onPrintReport,
 }: SavedProductsProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -129,6 +134,17 @@ export function SavedProducts({
           >
             {isDemo ? <Lock size={14} /> : <Download size={15} />}
             <span>تصدير CSV</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={isExportingPdf}
+            onClick={onDownloadPdf}
+            title="تحميل تقرير التسعير وسجل المنتجات كملف PDF مباشرة"
+          >
+            <FileDown size={15} />
+            <span>{isExportingPdf ? 'جاري التجهيز...' : 'تحميل PDF'}</span>
           </button>
 
           <button type="button" className="btn btn-secondary btn-sm" onClick={onPrintReport}>
