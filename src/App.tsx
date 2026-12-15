@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FileDown, Moon, Presentation, Sun, X } from 'lucide-react';
 import { BrandingModal } from './components/BrandingModal';
 import { CalculatorForm } from './components/CalculatorForm';
 import { Header } from './components/Header';
@@ -12,6 +13,8 @@ import {
   DEMO_BANNER_TEXT,
   DEMO_EXAMPLE_INPUTS,
   DEMO_MAX_SAVED_PRODUCTS,
+  PROMO_SHOWCASE_DISCOUNT_PERCENT,
+  PROMO_SHOWCASE_ORDER_QUANTITY,
   createEmptyInputs,
 } from './constants/currencies';
 import type {
@@ -30,6 +33,11 @@ import {
 import { calculateDiscountScenario, calculatePricing } from './utils/pricingEngine';
 import { exportReportToPdf } from './utils/pdfExporter';
 import { triggerSafePrint } from './utils/printReport';
+import {
+  createPromoShowcaseInputs,
+  hasUserEnteredPricingData,
+  shouldStartInPromoMode,
+} from './utils/promoShowcase';
 import {
   loadDraftInputs,
   loadOrderQuantity,
@@ -54,15 +62,36 @@ interface AppProps {
   edition?: AppEdition;
 }
 
+interface PromoDraftSnapshot {
+  inputs: PricingInputs;
+  orderQuantity: number;
+  discountPercent: number;
+  editingId: string | null;
+}
+
 export function App({ edition = 'full' }: AppProps) {
   const isDemo = edition === 'demo';
+  const [promoMode, setPromoMode] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? shouldStartInPromoMode(window.location.search) : false,
+  );
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme(edition));
   const [settings, setSettings] = useState<StoreSettings>(() => loadStoreSettings(edition));
-  const [inputs, setInputs] = useState<PricingInputs>(() =>
-    loadDraftInputs(loadStoreSettings(edition).defaultVatPercent, edition),
+  const [inputs, setInputs] = useState<PricingInputs>(() => {
+    const savedDraft = loadDraftInputs(loadStoreSettings(edition).defaultVatPercent, edition);
+    return typeof window !== 'undefined' && shouldStartInPromoMode(window.location.search)
+      ? createPromoShowcaseInputs()
+      : savedDraft;
+  });
+  const [orderQuantity, setOrderQuantity] = useState<number>(() =>
+    typeof window !== 'undefined' && shouldStartInPromoMode(window.location.search)
+      ? PROMO_SHOWCASE_ORDER_QUANTITY
+      : loadOrderQuantity(edition),
   );
-  const [orderQuantity, setOrderQuantity] = useState<number>(() => loadOrderQuantity(edition));
-  const [discountPercent, setDiscountPercent] = useState<number>(15);
+  const [discountPercent, setDiscountPercent] = useState<number>(() =>
+    typeof window !== 'undefined' && shouldStartInPromoMode(window.location.search)
+      ? PROMO_SHOWCASE_DISCOUNT_PERCENT
+      : 15,
+  );
   const [savedProducts, setSavedProducts] = useState<SavedProduct[]>(() =>
     loadSavedProducts(loadStoreSettings(edition).defaultVatPercent, edition),
   );
@@ -71,6 +100,16 @@ export function App({ edition = 'full' }: AppProps) {
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const promoSnapshotRef = useRef<PromoDraftSnapshot | null>(
+    typeof window !== 'undefined' && shouldStartInPromoMode(window.location.search)
+      ? {
+          inputs: loadDraftInputs(loadStoreSettings(edition).defaultVatPercent, edition),
+          orderQuantity: loadOrderQuantity(edition),
+          discountPercent: 15,
+          editingId: null,
+        }
+      : null,
+  );
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -88,17 +127,29 @@ export function App({ edition = 'full' }: AppProps) {
   }, [theme, edition]);
 
   useEffect(() => {
+    if (promoMode) {
+      document.documentElement.setAttribute('data-promo', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-promo');
+    }
+  }, [promoMode]);
+
+  useEffect(() => {
     document.documentElement.setAttribute('data-accent', settings.accent);
     saveStoreSettings(settings, edition);
   }, [settings, edition]);
 
   useEffect(() => {
-    saveDraftInputs(inputs, edition);
-  }, [inputs, edition]);
+    if (!promoMode) {
+      saveDraftInputs(inputs, edition);
+    }
+  }, [inputs, edition, promoMode]);
 
   useEffect(() => {
-    saveOrderQuantity(orderQuantity, edition);
-  }, [orderQuantity, edition]);
+    if (!promoMode) {
+      saveOrderQuantity(orderQuantity, edition);
+    }
+  }, [orderQuantity, edition, promoMode]);
 
   useEffect(() => {
     saveSavedProducts(savedProducts, edition);
@@ -257,6 +308,38 @@ export function App({ edition = 'full' }: AppProps) {
     showToast('تم تصدير ملف CSV بنجاح');
   };
 
+  const handleTogglePromoMode = () => {
+    if (!promoMode) {
+      promoSnapshotRef.current = {
+        inputs,
+        orderQuantity,
+        discountPercent,
+        editingId,
+      };
+      setInputs(createPromoShowcaseInputs());
+      setOrderQuantity(PROMO_SHOWCASE_ORDER_QUANTITY);
+      setDiscountPercent(PROMO_SHOWCASE_DISCOUNT_PERCENT);
+      setEditingId(null);
+      setBrandingOpen(false);
+      setPromoMode(true);
+      showToast('تم تفعيل وضع العرض الترويجي وتعبئة بيانات المنتج تلقائياً');
+      return;
+    }
+
+    setPromoMode(false);
+    const snapshot = promoSnapshotRef.current;
+    promoSnapshotRef.current = null;
+    if (snapshot && hasUserEnteredPricingData(snapshot.inputs)) {
+      setInputs(snapshot.inputs);
+      setOrderQuantity(snapshot.orderQuantity);
+      setDiscountPercent(snapshot.discountPercent);
+      setEditingId(snapshot.editingId);
+      showToast('تم إنهاء وضع العرض الترويجي واستعادة بياناتك السابقة');
+    } else {
+      showToast('تم إنهاء وضع العرض الترويجي');
+    }
+  };
+
   const handleDownloadPdf = async () => {
     if (isExportingPdf) return;
     setIsExportingPdf(true);
@@ -321,12 +404,62 @@ export function App({ edition = 'full' }: AppProps) {
         settings={settings}
         theme={theme}
         isDemo={isDemo}
+        isPromoMode={promoMode}
         isExportingPdf={isExportingPdf}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+        onTogglePromoMode={handleTogglePromoMode}
         onOpenBranding={() => setBrandingOpen(true)}
         onDownloadPdf={handleDownloadPdf}
         onPrintReport={handlePrintReport}
       />
+
+      {promoMode ? (
+        <div
+          className="promo-showcase-bar no-print"
+          role="region"
+          aria-label="شريط وضع العرض الترويجي"
+        >
+          <div className="promo-showcase-info">
+            <span className="promo-showcase-pill">
+              <Presentation size={14} />
+              <span>وضع العرض الترويجي مفعّل</span>
+            </span>
+            <span className="promo-showcase-caption">
+              بيانات افتراضية جاهزة لإبراز النتائج الفورية ونقطة التعادل وصافي الربح وتصدير PDF
+            </span>
+          </div>
+
+          <div className="promo-showcase-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              <span>{theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-primary btn-sm btn-pdf-highlight"
+              disabled={isExportingPdf}
+              onClick={handleDownloadPdf}
+            >
+              <FileDown size={15} />
+              <span>{isExportingPdf ? 'جاري التجهيز...' : 'تحميل PDF'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={handleTogglePromoMode}
+            >
+              <X size={15} />
+              <span>إنهاء العرض الترويجي</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <main className="main-container no-print">
         <div className="workspace-grid">
@@ -367,6 +500,7 @@ export function App({ edition = 'full' }: AppProps) {
           currency={settings.currency}
           editingId={editingId}
           isDemo={isDemo}
+          isPromoMode={promoMode}
           isExportingPdf={isExportingPdf}
           maxSavedProducts={isDemo ? DEMO_MAX_SAVED_PRODUCTS : undefined}
           onEdit={handleEditProduct}

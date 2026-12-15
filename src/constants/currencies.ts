@@ -115,3 +115,22 @@ export const DEMO_EXAMPLE_INPUTS: PricingInputs = {
   otherFixedCost: 0,
   returnLossPercent: 2,
 };
+
+export const PROMO_SHOWCASE_ORDER_QUANTITY = 50;
+export const PROMO_SHOWCASE_DISCOUNT_PERCENT = 15;
+
+export const PROMO_SHOWCASE_INPUTS: PricingInputs = {
+  productName: 'سماعة بلوتوث لاسلكية برو — إصدار العرض',
+  productCost: 75,
+  shippingCost: 18,
+  paymentFeePercent: 2.5,
+  paymentFeeFixed: 1,
+  vatPercent: 15,
+  pricingMode: 'margin',
+  targetMarginPercent: 32,
+  priceMultiplier: 1.9819,
+  packagingCost: 4,
+  marketingCost: 12,
+  otherFixedCost: 0,
+  returnLossPercent: 2,
+};

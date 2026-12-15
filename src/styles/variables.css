@@ -111,3 +111,22 @@
   --accent-soft: rgba(225, 29, 72, 0.12);
   --accent-border: rgba(225, 29, 72, 0.35);
 }
+
+/* Calm, balanced Promo Showcase Mode palettes (light & dark) */
+:root[data-promo='true'] {
+  --bg-page: #f3f7f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f6fafb;
+  --border-subtle: #dde7ee;
+  --border-strong: #c6d6e2;
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.07);
+}
+
+[data-theme='dark'][data-promo='true'] {
+  --bg-page: #0a111f;
+  --bg-surface: #111b2e;
+  --bg-subtle: #162238;
+  --border-subtle: #22304a;
+  --border-strong: #334666;
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.38);
+}

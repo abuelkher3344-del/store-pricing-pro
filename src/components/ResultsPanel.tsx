@@ -102,7 +102,7 @@ export function ResultsPanel({
           </div>
         </div>
 
-        <div className="kpi-card">
+        <div className="kpi-card hero-breakeven">
           <div className="kpi-label">
             <span>نقطة التعادل (Break-even)</span>
           </div>

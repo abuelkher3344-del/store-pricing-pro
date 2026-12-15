@@ -1,4 +1,4 @@
-import { FileDown, Moon, Palette, Printer, Sun } from 'lucide-react';
+import { FileDown, Moon, Palette, Presentation, Printer, Sun } from 'lucide-react';
 import { CURRENCIES } from '../constants/currencies';
 import type { StoreSettings, ThemeMode } from '../types/pricing';
 
@@ -6,8 +6,10 @@ interface HeaderProps {
   settings: StoreSettings;
   theme: ThemeMode;
   isDemo?: boolean;
+  isPromoMode?: boolean;
   isExportingPdf?: boolean;
   onToggleTheme: () => void;
+  onTogglePromoMode: () => void;
   onOpenBranding: () => void;
   onDownloadPdf: () => void;
   onPrintReport: () => void;
@@ -17,8 +19,10 @@ export function Header({
   settings,
   theme,
   isDemo = false,
+  isPromoMode = false,
   isExportingPdf = false,
   onToggleTheme,
+  onTogglePromoMode,
   onOpenBranding,
   onDownloadPdf,
   onPrintReport,
@@ -55,6 +59,21 @@ export function Header({
 
           <button
             type="button"
+            className={`btn btn-promo btn-sm ${isPromoMode ? 'active' : ''}`}
+            onClick={onTogglePromoMode}
+            aria-pressed={isPromoMode}
+            title={
+              isPromoMode
+                ? 'إنهاء وضع العرض الترويجي'
+                : 'تشغيل وضع العرض الترويجي ببيانات منتج جاهزة'
+            }
+          >
+            <Presentation size={16} />
+            <span>{isPromoMode ? 'إنهاء العرض' : 'عرض ترويجي'}</span>
+          </button>
+
+          <button
+            type="button"
             className="btn btn-secondary btn-sm"
             onClick={onOpenBranding}
           >
@@ -64,7 +83,7 @@ export function Header({
 
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className={`btn btn-primary btn-sm ${isPromoMode ? 'btn-pdf-highlight' : ''}`}
             disabled={isExportingPdf}
             onClick={onDownloadPdf}
             title="توليد وتحميل تقرير التسعير كملف PDF مباشرة"

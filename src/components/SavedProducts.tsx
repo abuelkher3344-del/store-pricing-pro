@@ -21,6 +21,7 @@ interface SavedProductsProps {
   currency: CurrencyCode;
   editingId: string | null;
   isDemo?: boolean;
+  isPromoMode?: boolean;
   isExportingPdf?: boolean;
   maxSavedProducts?: number;
   onEdit: (product: SavedProduct) => void;
@@ -37,6 +38,7 @@ export function SavedProducts({
   currency,
   editingId,
   isDemo = false,
+  isPromoMode = false,
   isExportingPdf = false,
   maxSavedProducts,
   onEdit,
@@ -138,7 +140,7 @@ export function SavedProducts({
 
           <button
             type="button"
-            className="btn btn-primary btn-sm"
+            className={`btn btn-primary btn-sm ${isPromoMode ? 'btn-pdf-highlight' : ''}`}
             disabled={isExportingPdf}
             onClick={onDownloadPdf}
             title="تحميل تقرير التسعير وسجل المنتجات كملف PDF مباشرة"

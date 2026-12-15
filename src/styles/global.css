@@ -18,7 +18,7 @@ body {
   line-height: 1.55;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.24s ease, color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 button,
@@ -109,6 +109,7 @@ th.tabular {
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
+  transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .header-inner {
@@ -236,6 +237,7 @@ th.tabular {
   box-shadow: var(--shadow-md);
   padding: 20px;
   min-width: 0;
+  transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .card-header {
@@ -368,6 +370,99 @@ th.tabular {
   color: #ffffff;
 }
 
+.btn-promo {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.btn-promo:hover:not(:disabled) {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.btn-promo.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+@keyframes promoPdfGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 20px -4px var(--accent-border);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--accent-soft), 0 10px 24px -2px var(--accent-border);
+  }
+}
+
+.btn-pdf-highlight {
+  border-color: var(--accent-contrast);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 20px -4px var(--accent-border);
+  animation: promoPdfGlow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-pdf-highlight {
+    animation: none;
+  }
+}
+
+/* Promo Showcase Bar */
+.promo-showcase-bar {
+  max-width: 1320px;
+  width: calc(100% - 40px);
+  margin: 14px auto 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface));
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.promo-showcase-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.promo-showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.promo-showcase-caption {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.promo-showcase-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .btn-sm {
   min-height: 36px;
   padding: 6px 11px;
@@ -454,7 +549,7 @@ th.tabular {
   color: var(--text-primary);
   font-size: 0.96rem;
   font-weight: 500;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.24s ease, color 0.24s ease;
 }
 
 .input-control.tabular {
@@ -651,11 +746,24 @@ th.tabular {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .kpi-card.hero-price {
   background: linear-gradient(135deg, var(--accent-soft), var(--bg-subtle));
   border-color: var(--accent-border);
+}
+
+[data-promo='true'] .kpi-card.hero-price,
+[data-promo='true'] .kpi-card.hero-profit {
+  border-width: 1.5px;
+  box-shadow: var(--shadow-sm);
+}
+
+[data-promo='true'] .kpi-card.hero-breakeven {
+  background: var(--info-soft);
+  border-color: var(--info);
+  box-shadow: var(--shadow-sm);
 }
 
 .kpi-card.hero-profit.status-good,
@@ -773,6 +881,7 @@ th.tabular {
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   font-size: 0.87rem;
+  transition: background-color 0.24s ease, border-color 0.24s ease;
 }
 
 .breakdown-name {
@@ -836,6 +945,7 @@ th.tabular {
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   min-width: 0;
+  transition: background-color 0.24s ease, border-color 0.24s ease;
 }
 
 .mini-stat.highlight {
@@ -1172,6 +1282,18 @@ th.tabular {
     width: 100%;
     justify-content: flex-start;
     gap: 6px;
+  }
+
+  .promo-showcase-bar {
+    width: calc(100% - 24px);
+    margin: 12px auto 0;
+    padding: 11px 12px;
+    align-items: stretch;
+  }
+
+  .promo-showcase-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .currency-pill {
