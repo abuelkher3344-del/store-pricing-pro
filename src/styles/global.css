@@ -31,8 +31,16 @@ textarea {
 .tabular {
   font-variant-numeric: tabular-nums;
   direction: ltr;
-  unicode-bidi: embed;
+  unicode-bidi: isolate;
   display: inline-block;
+}
+
+td.tabular,
+th.tabular {
+  display: table-cell;
+  direction: rtl;
+  unicode-bidi: normal;
+  text-align: right;
 }
 
 .app-shell {

@@ -30,11 +30,12 @@
     padding: 0 !important;
     overflow: visible !important;
     scroll-behavior: auto !important;
+    color-scheme: light !important;
     background: #ffffff !important;
     background-image: none !important;
-    color: #111827 !important;
-    font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
-    font-size: 10.5pt !important;
+    color: #0f172a !important;
+    font-family: 'Segoe UI', 'Geeza Pro', 'Noto Sans Arabic', Tahoma, Arial, sans-serif !important;
+    font-size: 10pt !important;
     line-height: 1.45 !important;
   }
 
@@ -45,6 +46,7 @@
   .app-footer,
   .modal-backdrop,
   .toast-banner,
+  #spp-print-frame,
   button,
   .btn {
     display: none !important;
@@ -52,7 +54,7 @@
 
   .print-only-report,
   .print-only-report * {
-    font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+    font-family: 'Segoe UI', 'Geeza Pro', 'Noto Sans Arabic', Tahoma, Arial, sans-serif !important;
   }
 
   .print-only-report {
@@ -60,42 +62,54 @@
     position: static !important;
     width: 100% !important;
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .print-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  .print-num {
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+    display: inline-block;
+  }
+
+  .print-header-table {
+    width: 100%;
+    border-collapse: collapse;
     border-bottom: 2px solid #0f172a;
-    padding-bottom: 10px;
-    margin-bottom: 14px;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    margin-bottom: 12px;
   }
 
-  .print-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .print-header-table td {
+    display: table-cell !important;
+    padding: 0 0 8px 0;
+    vertical-align: middle;
+    background: #ffffff !important;
+  }
+
+  .print-brand-cell {
+    text-align: right;
   }
 
   .print-logo {
-    font-size: 18pt;
+    font-size: 16pt;
     line-height: 1;
+    margin-left: 6px;
+    vertical-align: middle;
   }
 
   .print-title {
+    display: inline;
     margin: 0;
-    font-size: 15pt;
+    font-size: 14.5pt;
     font-weight: 700;
     color: #0f172a;
+    vertical-align: middle;
   }
 
   .print-subtitle {
-    margin: 2px 0 0;
-    font-size: 9pt;
+    margin: 3px 0 0;
+    font-size: 8.8pt;
     color: #475569;
   }
 
@@ -104,17 +118,16 @@
     font-size: 8.5pt;
     color: #475569;
     line-height: 1.5;
+    white-space: nowrap;
   }
 
   .print-section {
-    margin-bottom: 14px;
-    break-inside: auto;
-    page-break-inside: auto;
+    margin-bottom: 13px;
   }
 
   .print-section h2 {
-    margin: 0 0 8px;
-    font-size: 11.5pt;
+    margin: 0 0 7px;
+    font-size: 11pt;
     font-weight: 700;
     color: #0f172a;
     border-right: 3px solid #059669;
@@ -123,61 +136,68 @@
     page-break-after: avoid;
   }
 
-  .print-kpi-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 10px;
-    break-inside: avoid;
-    page-break-inside: avoid;
+  .print-kpi-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 6px 0;
+    margin: 0 -6px 8px;
   }
 
-  .print-kpi-box {
+  .print-kpi-table td {
+    display: table-cell !important;
+    width: 25%;
     border: 1px solid #cbd5e1;
     border-radius: 5px;
     padding: 7px 8px;
     background: #ffffff !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    vertical-align: top;
   }
 
-  .print-kpi-box span {
+  .print-kpi-label {
     display: block;
-    font-size: 8pt;
+    font-size: 7.8pt;
     color: #475569;
+    margin-bottom: 2px;
   }
 
-  .print-kpi-box strong {
+  .print-kpi-val {
     display: block;
-    margin-top: 3px;
-    font-size: 10.5pt;
+    font-size: 10.2pt;
+    font-weight: 700;
     color: #0f172a;
   }
 
-  .print-inputs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px 10px;
-    margin-bottom: 10px;
-    padding: 7px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 5px;
-    font-size: 8.8pt;
-    color: #334155;
-    break-inside: avoid;
-    page-break-inside: avoid;
+  .print-kpi-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 7.5pt;
+    color: #64748b;
   }
 
-  .print-summary-line {
-    margin: 0 0 8px;
-    font-size: 9.5pt;
-    color: #1e293b;
+  .print-inputs-table,
+  .print-volume-summary {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 8px;
+    font-size: 8.6pt;
+    color: #334155;
+  }
+
+  .print-inputs-table td,
+  .print-volume-summary td {
+    display: table-cell !important;
+    border: 1px solid #cbd5e1;
+    padding: 5px 8px;
+    background: #f8fafc !important;
+    text-align: right;
   }
 
   .print-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 9.2pt;
+    font-size: 8.9pt;
   }
 
   .print-table thead {
@@ -195,8 +215,9 @@
 
   .print-table th,
   .print-table td {
+    display: table-cell !important;
     border: 1px solid #cbd5e1;
-    padding: 5px 8px;
+    padding: 5px 7px;
     text-align: right;
     color: #111827;
     background: #ffffff !important;
@@ -205,6 +226,45 @@
   .print-table th {
     background: #f8fafc !important;
     font-weight: 700;
+    color: #0f172a;
+  }
+
+  .print-table tfoot th {
+    background: #f1f5f9 !important;
+  }
+
+  .print-text-success {
+    color: #065f46 !important;
+  }
+
+  .print-text-danger {
+    color: #991b1b !important;
+  }
+
+  .print-status-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 7.8pt;
+    font-weight: 700;
+  }
+
+  .print-status-good {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #a7f3d0;
+  }
+
+  .print-status-thin {
+    background: #fffbeb !important;
+    color: #92400e !important;
+    border: 1px solid #fde68a;
+  }
+
+  .print-status-loss {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fecaca;
   }
 
   .print-empty-note {
@@ -214,15 +274,13 @@
     text-align: center;
     font-size: 9.5pt;
     color: #475569;
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 
   .print-footer {
-    margin-top: 16px;
-    padding-top: 8px;
+    margin-top: 14px;
+    padding-top: 7px;
     border-top: 1px solid #cbd5e1;
-    font-size: 8.5pt;
+    font-size: 8.3pt;
     color: #64748b;
     text-align: center;
   }

@@ -28,6 +28,7 @@ import {
   downloadCsv,
 } from './utils/exporters';
 import { calculateDiscountScenario, calculatePricing } from './utils/pricingEngine';
+import { triggerIsolatedPrint } from './utils/printReport';
 import {
   loadDraftInputs,
   loadOrderQuantity,
@@ -68,6 +69,7 @@ export function App({ edition = 'full' }: AppProps) {
   const [brandingOpen, setBrandingOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const isPrintingRef = useRef(false);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -255,12 +257,43 @@ export function App({ edition = 'full' }: AppProps) {
   };
 
   const handlePrintReport = () => {
+    if (isPrintingRef.current) return;
+    isPrintingRef.current = true;
+
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
     setBrandingOpen(false);
     setToast(null);
-    window.print();
+
+    const safetyReset = window.setTimeout(() => {
+      isPrintingRef.current = false;
+    }, 2000);
+
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        try {
+          triggerIsolatedPrint(
+            {
+              edition,
+              settings,
+              inputs,
+              result,
+              orderQuantity,
+              discountPercent,
+              savedProducts,
+            },
+            () => {
+              window.clearTimeout(safetyReset);
+              isPrintingRef.current = false;
+            },
+          );
+        } catch {
+          window.clearTimeout(safetyReset);
+          isPrintingRef.current = false;
+        }
+      }, 40);
+    });
   };
 
   return (

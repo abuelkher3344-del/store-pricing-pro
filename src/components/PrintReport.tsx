@@ -1,5 +1,12 @@
 import { CURRENCIES } from '../constants/currencies';
-import type { AppEdition, PricingInputs, PricingResult, SavedProduct, StoreSettings } from '../types/pricing';
+import type {
+  AppEdition,
+  DiscountScenario,
+  PricingInputs,
+  PricingResult,
+  SavedProduct,
+  StoreSettings,
+} from '../types/pricing';
 import { formatCurrency, formatMultiplier, formatPercent } from '../utils/formatters';
 import { calculateDiscountScenario, calculatePricing, calculateVolumeSummary } from '../utils/pricingEngine';
 
@@ -11,6 +18,19 @@ interface PrintReportProps {
   orderQuantity: number;
   discountPercent: number;
   savedProducts: SavedProduct[];
+}
+
+function getDiscountStatusInfo(status: DiscountScenario['status']): {
+  label: string;
+  className: string;
+} {
+  if (status === 'loss') {
+    return { label: 'خسارة', className: 'print-status-loss' };
+  }
+  if (status === 'thin') {
+    return { label: 'هامش ضعيف', className: 'print-status-thin' };
+  }
+  return { label: 'مربح', className: 'print-status-good' };
 }
 
 export function PrintReport({
@@ -26,10 +46,12 @@ export function PrintReport({
   const currencyMeta = CURRENCIES[currency];
   const hasActive = !result.isEmpty && result.error === 'NONE';
   const volume = calculateVolumeSummary(result, orderQuantity);
+
   const discountTiers = [10, 15, 20];
   if (!discountTiers.includes(discountPercent) && discountPercent > 0) {
     discountTiers.push(discountPercent);
   }
+  discountTiers.sort((a, b) => a - b);
 
   const savedRows = savedProducts.map((item) => {
     const res = calculatePricing(item.inputs);
@@ -42,81 +64,177 @@ export function PrintReport({
 
   return (
     <div className="print-only-report">
-      <div className="print-header">
-        <div className="print-brand">
-          <span className="print-logo">{settings.storeLogo}</span>
-          <div>
-            <h1 className="print-title">{settings.storeName}</h1>
-            <p className="print-subtitle">{settings.storeTagline}</p>
-          </div>
-        </div>
-        <div className="print-meta">
-          <div>
-            {edition === 'demo'
-              ? 'تقرير التسعير والأرباح (نسخة عرض تجريبية)'
-              : 'تقرير التسعير والأرباح التجاري'}
-          </div>
-          <div>
-            العملة: {currencyMeta.nameAr} ({currencyMeta.code})
-          </div>
-          <div>التاريخ: {new Date().toLocaleDateString('ar-SA')}</div>
-        </div>
-      </div>
+      <table className="print-header-table">
+        <tbody>
+          <tr>
+            <td className="print-brand-cell">
+              <span className="print-logo">{settings.storeLogo}</span>
+              <h1 className="print-title">{settings.storeName}</h1>
+              <p className="print-subtitle">{settings.storeTagline}</p>
+            </td>
+            <td className="print-meta">
+              <div>
+                {edition === 'demo'
+                  ? 'تقرير التسعير والأرباح (نسخة عرض تجريبية)'
+                  : 'تقرير التسعير والأرباح التجاري'}
+              </div>
+              <div>
+                العملة: {currencyMeta.nameAr} ({currencyMeta.code})
+              </div>
+              <div>
+                التاريخ:{' '}
+                <bdi dir="ltr" className="print-num">
+                  {new Date().toLocaleDateString('ar-SA')}
+                </bdi>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       {hasActive ? (
         <>
           <div className="print-section">
             <h2>تسعير المنتج الحالي: {inputs.productName.trim() || 'منتج بدون اسم'}</h2>
-            <div className="print-kpi-row">
-              <div className="print-kpi-box">
-                <span>السعر النهائي المقترح</span>
-                <strong className="tabular">{formatCurrency(result.finalPrice, currency)}</strong>
-              </div>
-              <div className="print-kpi-box">
-                <span>صافي الربح / قطعة</span>
-                <strong className="tabular">{formatCurrency(result.netProfit, currency)}</strong>
-              </div>
-              <div className="print-kpi-box">
-                <span>الهامش والمضاعف</span>
-                <strong className="tabular">
-                  {formatPercent(result.actualMarginPercent, 1)} (
-                  {formatMultiplier(result.effectiveMultiplier)})
-                </strong>
-              </div>
-              <div className="print-kpi-box">
-                <span>نقطة التعادل / أقصى خصم</span>
-                <strong className="tabular">
-                  {formatCurrency(result.breakEvenPrice, currency)} /{' '}
-                  {formatPercent(result.maxSafeDiscountPercent, 1)}
-                </strong>
-              </div>
-            </div>
 
-            <div className="print-inputs-grid">
-              <div>
-                تكلفة المنتج: <strong className="tabular">{formatCurrency(inputs.productCost, currency)}</strong>
-              </div>
-              <div>
-                الشحن: <strong className="tabular">{formatCurrency(inputs.shippingCost, currency)}</strong>
-              </div>
-              <div>
-                الضريبة (VAT): <strong className="tabular">{formatPercent(inputs.vatPercent, 1)}</strong>
-              </div>
-              <div>
-                عمولة الدفع:{' '}
-                <strong className="tabular">
-                  {formatPercent(inputs.paymentFeePercent, 2)} + {formatCurrency(inputs.paymentFeeFixed, currency)}
-                </strong>
-              </div>
-              <div>
-                تكاليف إضافية ثابتة:{' '}
-                <strong className="tabular">{formatCurrency(extraFixed, currency)}</strong>
-              </div>
-              <div>
-                نسبة المرتجعات/الهالك:{' '}
-                <strong className="tabular">{formatPercent(inputs.returnLossPercent, 1)}</strong>
-              </div>
-            </div>
+            <table className="print-kpi-table">
+              <tbody>
+                <tr>
+                  <td>
+                    <span className="print-kpi-label">السعر النهائي المقترح</span>
+                    <strong className="print-kpi-val">
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(result.finalPrice, currency)}
+                      </bdi>
+                    </strong>
+                    {inputs.vatPercent > 0 ? (
+                      <span className="print-kpi-sub">
+                        قبل الضريبة:{' '}
+                        <bdi dir="ltr" className="print-num">
+                          {formatCurrency(result.priceBeforeVat, currency)}
+                        </bdi>
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>
+                    <span className="print-kpi-label">صافي الربح / قطعة</span>
+                    <strong
+                      className={`print-kpi-val ${
+                        result.netProfit < 0 ? 'print-text-danger' : 'print-text-success'
+                      }`}
+                    >
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(result.netProfit, currency)}
+                      </bdi>
+                    </strong>
+                    <span className="print-kpi-sub">
+                      العائد (ROI):{' '}
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(result.roiPercent, 1)}
+                      </bdi>
+                    </span>
+                  </td>
+                  <td>
+                    <span className="print-kpi-label">الهامش والمضاعف</span>
+                    <strong className="print-kpi-val">
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(result.actualMarginPercent, 1)}
+                      </bdi>{' '}
+                      (
+                      <bdi dir="ltr" className="print-num">
+                        {formatMultiplier(result.effectiveMultiplier)}
+                      </bdi>
+                      )
+                    </strong>
+                    <span className="print-kpi-sub">
+                      إجمالي الثابت:{' '}
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(result.fixedCostsTotal, currency)}
+                      </bdi>
+                    </span>
+                  </td>
+                  <td>
+                    <span className="print-kpi-label">نقطة التعادل / أقصى خصم</span>
+                    <strong className="print-kpi-val">
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(result.breakEvenPrice, currency)}
+                      </bdi>{' '}
+                      /{' '}
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(result.maxSafeDiscountPercent, 1)}
+                      </bdi>
+                    </strong>
+                    <span className="print-kpi-sub">
+                      الضريبة:{' '}
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(inputs.vatPercent, 1)}
+                      </bdi>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table className="print-inputs-table">
+              <tbody>
+                <tr>
+                  <td>
+                    تكلفة المنتج:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(inputs.productCost, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    الشحن:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(inputs.shippingCost, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    الضريبة (VAT):{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(inputs.vatPercent, 1)}
+                      </bdi>
+                    </strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    عمولة الدفع:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(inputs.paymentFeePercent, 2)}
+                      </bdi>{' '}
+                      +{' '}
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(inputs.paymentFeeFixed, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    تكاليف إضافية ثابتة:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(extraFixed, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    نسبة المرتجعات/الهالك:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(inputs.returnLossPercent, 1)}
+                      </bdi>
+                    </strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
             <table className="print-table">
               <thead>
@@ -130,8 +248,16 @@ export function PrintReport({
                 {result.breakdown.map((item) => (
                   <tr key={item.key}>
                     <td>{item.label}</td>
-                    <td className="tabular">{formatCurrency(item.amount, currency)}</td>
-                    <td className="tabular">{formatPercent(item.percentOfPrice, 1)}</td>
+                    <td>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(item.amount, currency)}
+                      </bdi>
+                    </td>
+                    <td>
+                      <bdi dir="ltr" className="print-num">
+                        {formatPercent(item.percentOfPrice, 1)}
+                      </bdi>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -139,31 +265,110 @@ export function PrintReport({
           </div>
 
           <div className="print-section">
-            <h2>توقع الكمية ({volume.quantity} طلب) وسيناريوهات الخصم</h2>
-            <p className="print-summary-line">
-              إجمالي المبيعات:{' '}
-              <strong className="tabular">{formatCurrency(volume.totalRevenue, currency)}</strong> —
-              إجمالي صافي الربح:{' '}
-              <strong className="tabular">{formatCurrency(volume.totalNetProfit, currency)}</strong>
-            </p>
+            <h2>
+              توقع الكمية (
+              <bdi dir="ltr" className="print-num">
+                {volume.quantity}
+              </bdi>{' '}
+              طلب) وسيناريوهات الخصم
+            </h2>
+
+            <table className="print-volume-summary">
+              <tbody>
+                <tr>
+                  <td>
+                    إجمالي المبيعات:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(volume.totalRevenue, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    التكاليف والرسوم والضريبة:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(volume.totalCostsAndFees, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    إجمالي الضريبة:{' '}
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(volume.totalVat, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                  <td>
+                    إجمالي صافي الربح:{' '}
+                    <strong
+                      className={
+                        volume.totalNetProfit < 0 ? 'print-text-danger' : 'print-text-success'
+                      }
+                    >
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(volume.totalNetProfit, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
             <table className="print-table">
               <thead>
                 <tr>
                   <th>نسبة الخصم</th>
                   <th>السعر بعد الخصم</th>
                   <th>صافي الربح / قطعة</th>
-                  <th>إجمالي ربح {volume.quantity} طلب</th>
+                  <th>الهامش المتبقي</th>
+                  <th>
+                    إجمالي ربح{' '}
+                    <bdi dir="ltr" className="print-num">
+                      {volume.quantity}
+                    </bdi>{' '}
+                    طلب
+                  </th>
+                  <th>الحالة</th>
                 </tr>
               </thead>
               <tbody>
                 {discountTiers.map((pct) => {
                   const sc = calculateDiscountScenario(inputs, result, pct, orderQuantity);
+                  const badge = getDiscountStatusInfo(sc.status);
                   return (
                     <tr key={pct}>
-                      <td className="tabular">{formatPercent(pct, 1)}</td>
-                      <td className="tabular">{formatCurrency(sc.discountedPrice, currency)}</td>
-                      <td className="tabular">{formatCurrency(sc.netProfit, currency)}</td>
-                      <td className="tabular">{formatCurrency(sc.totalProfitForOrder, currency)}</td>
+                      <td>
+                        <bdi dir="ltr" className="print-num">
+                          {formatPercent(pct, 1)}
+                        </bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr" className="print-num">
+                          {formatCurrency(sc.discountedPrice, currency)}
+                        </bdi>
+                      </td>
+                      <td className={sc.netProfit < 0 ? 'print-text-danger' : undefined}>
+                        <bdi dir="ltr" className="print-num">
+                          {formatCurrency(sc.netProfit, currency)}
+                        </bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr" className="print-num">
+                          {formatPercent(sc.netMarginPercent, 1)}
+                        </bdi>
+                      </td>
+                      <td>
+                        <bdi dir="ltr" className="print-num">
+                          {formatCurrency(sc.totalProfitForOrder, currency)}
+                        </bdi>
+                      </td>
+                      <td>
+                        <span className={`print-status-badge ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })}
@@ -175,7 +380,13 @@ export function PrintReport({
 
       {savedRows.length > 0 ? (
         <div className="print-section">
-          <h2>سجل المنتجات المحفوظة ({savedRows.length} منتج)</h2>
+          <h2>
+            سجل المنتجات المحفوظة (
+            <bdi dir="ltr" className="print-num">
+              {savedRows.length}
+            </bdi>{' '}
+            منتج)
+          </h2>
           <table className="print-table">
             <thead>
               <tr>
@@ -191,20 +402,56 @@ export function PrintReport({
             <tbody>
               {savedRows.map(({ item, res, vol }) => (
                 <tr key={item.id}>
-                  <td>{item.inputs.productName.trim() || 'منتج بدون اسم'}</td>
-                  <td className="tabular">{formatCurrency(res.fixedCostsTotal, currency)}</td>
-                  <td className="tabular">{formatCurrency(res.finalPrice, currency)}</td>
-                  <td className="tabular">{formatCurrency(res.netProfit, currency)}</td>
-                  <td className="tabular">{formatPercent(res.actualMarginPercent, 1)}</td>
-                  <td className="tabular">{vol.quantity}</td>
-                  <td className="tabular">{formatCurrency(vol.totalNetProfit, currency)}</td>
+                  <td>
+                    <strong>{item.inputs.productName.trim() || 'منتج بدون اسم'}</strong>
+                  </td>
+                  <td>
+                    <bdi dir="ltr" className="print-num">
+                      {formatCurrency(res.fixedCostsTotal, currency)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi dir="ltr" className="print-num">
+                      {formatCurrency(res.finalPrice, currency)}
+                    </bdi>
+                  </td>
+                  <td
+                    className={
+                      res.netProfit < 0 ? 'print-text-danger' : 'print-text-success'
+                    }
+                  >
+                    <bdi dir="ltr" className="print-num">
+                      {formatCurrency(res.netProfit, currency)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi dir="ltr" className="print-num">
+                      {formatPercent(res.actualMarginPercent, 1)}
+                    </bdi>
+                  </td>
+                  <td>
+                    <bdi dir="ltr" className="print-num">
+                      {vol.quantity}
+                    </bdi>
+                  </td>
+                  <td>
+                    <strong>
+                      <bdi dir="ltr" className="print-num">
+                        {formatCurrency(vol.totalNetProfit, currency)}
+                      </bdi>
+                    </strong>
+                  </td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
                 <th colSpan={6}>إجمالي الأرباح المتوقعة لجميع المنتجات المحفوظة</th>
-                <th className="tabular">{formatCurrency(totalSavedProfit, currency)}</th>
+                <th>
+                  <bdi dir="ltr" className="print-num">
+                    {formatCurrency(totalSavedProfit, currency)}
+                  </bdi>
+                </th>
               </tr>
             </tfoot>
           </table>
