@@ -9,3 +9,10 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+# Security & Build Hygiene
+*.p12
+signing-info.txt
+!.env.example
+*.aab
+*.apk
+build/
