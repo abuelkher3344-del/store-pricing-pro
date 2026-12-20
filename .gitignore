@@ -16,3 +16,14 @@ signing-info.txt
 *.aab
 *.apk
 build/
+
+# Mandatory Secrets & Signing Protection
+*signing-info*
+signing/keys/
+security_keys/
+*.idsig
+admin-and-env-info.txt
+مهم_جداً_لا_غنى_عنه/
+التحديثات المستقبلية والباسورد/
+الكلمات السرية ومفاتيح التحديثات المستقبلية/
+ملفات البيئة السرية/

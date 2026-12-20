@@ -36,8 +36,10 @@ jobs:
       - name: Build Full & Demo Bundles
         run: npm run build
 
-      - name: Add .nojekyll for GitHub Pages
-        run: touch ./dist/.nojekyll
+      - name: Add .nojekyll and privacy.html for GitHub Pages
+        run: |
+          touch ./dist/.nojekyll
+          cp ./public/privacy.html ./dist/privacy.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

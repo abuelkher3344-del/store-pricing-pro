@@ -1,4 +1,4 @@
-﻿لينك الموبايل: https://abuelkher3344-del.github.io/store-pricing-pro/ (ويب متجاوب للموبايل — لا يوجد ملف AAB)
+لينك الموبايل: https://abuelkher3344-del.github.io/store-pricing-pro/ (ويب متجاوب للموبايل — لا يوجد ملف AAB)
 لينك الكمبيوتر: https://abuelkher3344-del.github.io/store-pricing-pro/ (ويعمل أوفلاين عبر النشر النهائي والـ AAB\index.html)
 لينك التجربة: https://abuelkher3344-del.github.io/store-pricing-pro/demo.html
 
@@ -7,3 +7,4 @@
 ================================================================================
 - مستودع GitHub: https://github.com/abuelkher3344-del/store-pricing-pro
 - دليل النشر المحلي: النشر النهائي والـ AAB\README_DEPLOY.txt
+- سياسة الخصوصية: https://abuelkher3344-del.github.io/store-pricing-pro/privacy.html
